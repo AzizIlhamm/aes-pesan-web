@@ -1,6 +1,6 @@
 from crypto_util import enkripsi_pesan, dekripsi_pesan, hitung_hash, verifikasi_hash
-pesan = "Transfer dana proyek dilakukan Jumat pukul 14.00."
-kunci = "P4ssw0rd-Rahasia!"
+pesan = "Transfer dana ke rekening 8891-2207 pukul 14.00."
+kunci = "R4has1a#2026"
 print("Pesan Asli      :", pesan)
 h = hitung_hash(pesan)
 print("Hash SHA-256    :", h)

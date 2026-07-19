@@ -1,15 +1,3 @@
-"""
-crypto_util.py
-Inti kriptografi: enkripsi/dekripsi AES-256-CBC + hash SHA-256.
-Menggunakan pustaka 'cryptography' (PyCA).
-
-Fungsi utama:
-    - turunkan_kunci()   : menurunkan kunci 256-bit dari passphrase (via SHA-256)
-    - enkripsi_pesan()   : AES-256-CBC, IV acak, output base64(IV + ciphertext)
-    - dekripsi_pesan()   : membalik proses enkripsi
-    - hitung_hash()      : SHA-256 sebuah teks
-    - verifikasi_hash()  : membandingkan hash pesan asli dengan pesan hasil dekripsi
-"""
 import os
 import base64
 import hashlib
