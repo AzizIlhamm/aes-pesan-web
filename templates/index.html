@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brankas Catatan Terenkripsi — AES + SHA-256 (Flask)</title>
+<style>
+  :root{
+    --primary:#5B5BD6; --primary-dark:#4747b8;
+    --card:#E8EAF8; --page:#F4F6FF;
+    --ok:#1a9e5c; --err:#d13b3b; --text:#1f2340;
+  }
+  *{box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif;}
+  body{margin:0;background:var(--page);color:var(--text);padding:24px;}
+  .wrap{max-width:760px;margin:0 auto;}
+  h1{color:var(--primary);font-size:1.5rem;margin-bottom:4px;}
+  .sub{color:#666;margin-top:0;font-size:.9rem;}
+  .tabs{display:flex;gap:8px;margin:20px 0;}
+  .tab{flex:1;padding:12px;border:none;border-radius:10px;background:var(--card);
+       color:var(--text);font-weight:600;cursor:pointer;transition:.2s;}
+  .tab.active{background:var(--primary);color:#fff;}
+  .panel{background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(91,91,214,.08);}
+  label{display:block;font-weight:600;margin:12px 0 6px;font-size:.9rem;}
+  textarea,input{width:100%;padding:10px 12px;border:1px solid #d3d7ee;border-radius:8px;
+       font-size:.95rem;resize:vertical;}
+  textarea{min-height:90px;}
+  button.act{margin-top:16px;width:100%;padding:12px;border:none;border-radius:10px;
+       background:var(--primary);color:#fff;font-weight:600;font-size:1rem;cursor:pointer;}
+  button.act:hover{background:var(--primary-dark);}
+  .out{margin-top:16px;padding:14px;background:var(--card);border-radius:10px;
+       font-size:.85rem;word-break:break-all;display:none;}
+  .out.show{display:block;}
+  .out .row{margin-bottom:10px;}
+  .out .k{font-weight:700;color:var(--primary-dark);display:block;margin-bottom:2px;}
+  .badge{display:inline-block;padding:4px 10px;border-radius:20px;font-weight:600;font-size:.8rem;}
+  .badge.ok{background:#d5f4e3;color:var(--ok);}
+  .badge.err{background:#fbdada;color:var(--err);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔐 Brankas Catatan Terenkripsi</h1>
+  <p class="sub">Pengamanan catatan pribadi dengan AES-256 & cek keaslian SHA-256 — Python Flask</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="pilihTab('enk')">Amankan Catatan</button>
+    <button class="tab" onclick="pilihTab('dek')">Buka Catatan</button>
+  </div>
+
+  <!-- PANEL ENKRIPSI -->
+  <div class="panel" id="panel-enk">
+    <label>Isi Catatan</label>
+    <textarea id="enk-pesan" placeholder="Tulis catatan pribadi di sini...">Transfer dana proyek dilakukan Jumat pukul 14.00.</textarea>
+    <label>Kunci Rahasia</label>
+    <input id="enk-key" type="text" placeholder="Masukkan kunci" value="P4ssw0rd-Rahasia!">
+    <button class="act" onclick="lakukanEnkripsi()">Amankan Sekarang</button>
+    <div class="out" id="enk-out"></div>
+  </div>
+
+  <!-- PANEL DEKRIPSI -->
+  <div class="panel" id="panel-dek" style="display:none">
+    <label>Ciphertext (Base64)</label>
+    <textarea id="dek-cipher" placeholder="Tempel ciphertext hasil enkripsi..."></textarea>
+    <label>Kunci Rahasia</label>
+    <input id="dek-key" type="text" placeholder="Masukkan kunci yang sama">
+    <label>Hash SHA-256 Asli (opsional, untuk verifikasi)</label>
+    <input id="dek-hash" type="text" placeholder="Tempel hash pesan asli">
+    <button class="act" onclick="lakukanDekripsi()">Buka Catatan</button>
+    <div class="out" id="dek-out"></div>
+  </div>
+</div>
+
+<script>
+function pilihTab(t){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
+  if(t==='enk'){document.querySelectorAll('.tab')[0].classList.add('active');
+    document.getElementById('panel-enk').style.display='block';}
+  else{document.querySelectorAll('.tab')[1].classList.add('active');
+    document.getElementById('panel-dek').style.display='block';}
+}
+
+async function kirim(url,data){
+  const res = await fetch(url,{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(data)});
+  return res.json();
+}
+
+async function lakukanEnkripsi(){
+  const pesan = document.getElementById('enk-pesan').value;
+  const key   = document.getElementById('enk-key').value;
+  const out   = document.getElementById('enk-out');
+  const r = await kirim('/api/enkripsi',{pesan,passphrase:key});
+  if(r.sukses){
+    out.innerHTML =
+      `<div class="row"><span class="k">Kode Teracak (Ciphertext):</span>${r.ciphertext}</div>
+       <div class="row"><span class="k">Sidik Jari SHA-256:</span>${r.hash}</div>
+       <div class="row" style="color:#666">Simpan kedua nilai ini untuk membuka & memeriksa keaslian catatan.</div>`;
+  }else{
+    out.innerHTML = `<span class="badge err">Gagal</span> ${r.pesan}`;
+  }
+  out.classList.add('show');
+}
+
+async function lakukanDekripsi(){
+  const pesan    = document.getElementById('dek-cipher').value;
+  const key      = document.getElementById('dek-key').value;
+  const hashAsli = document.getElementById('dek-hash').value.trim();
+  const out      = document.getElementById('dek-out');
+  const r = await kirim('/api/dekripsi',{pesan,passphrase:key,hash_asli:hashAsli});
+  if(r.sukses){
+    let badge = '';
+    if(r.valid===true)  badge = '<span class="badge ok">✓ Keaslian Terverifikasi — catatan utuh</span>';
+    if(r.valid===false) badge = '<span class="badge err">✗ Keaslian Gagal — catatan berubah</span>';
+    out.innerHTML =
+      `<div class="row"><span class="k">Isi Catatan Terpulihkan:</span>${r.plaintext}</div>
+       <div class="row"><span class="k">Hash SHA-256 Isi Catatan Terpulihkan:</span>${r.hash_baru}</div>
+       ${badge?`<div class="row">${badge}</div>`:''}`;
+  }else{
+    out.innerHTML = `<span class="badge err">Gagal</span> ${r.pesan}`;
+  }
+  out.classList.add('show');
+}
+</script>
+</body>
+</html>
